@@ -40,6 +40,6 @@ app.get("/metrics", async (req, res) => {
 
 })
 
-app.listen(PORT, () => {
-    console.log(`Express server is running at http://localhost:${PORT}`);
+app.listen(8000, "0.0.0.0", () => {
+    console.log("Server running on port 8000");
 });
