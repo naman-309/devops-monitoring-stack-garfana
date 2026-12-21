@@ -1,6 +1,7 @@
 import express from "express";
 // import doSomeHeavTask from "./heavyTask.js";
 import client from "prom-client"
+import responseTime from "response-time";
 import { doSomeHeavTask } from "./heavyTask.js";
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -9,7 +10,26 @@ const PORT = process.env.PORT || 8000;
 const collectDefaultMetrics = client.collectDefaultMetrics;
 collectDefaultMetrics({ register: client.register })
 
+// Custom Histogram metric (API response time track karne ke liye)
+const reqResTime = new client.Histogram({
+    name: "http_express_req_res_time",
+    help: "This tells how much time is taken by req and res",
+    labelNames: ["method", "route", "status_code"],
+    buckets: [1, 50, 100, 200, 400, 500, 800, 1000, 2000],
+});
 
+// Middleware jo har request ka time measure karke Prometheus ko dega
+app.use(
+    responseTime((req, res, time) => {
+        reqResTime
+            .labels({
+                method: req.method,
+                route: req.url,
+                status_code: res.statusCode,
+            })
+            .observe(time);
+    })
+);
 
 app.get("/", (req, res) => {
     return res.json({
